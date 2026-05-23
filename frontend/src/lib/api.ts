@@ -1,5 +1,14 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8001";
 
+function errorMessage(detail: any, fallback: string) {
+  if (!detail) return fallback;
+  if (typeof detail === "string") return detail;
+  if (typeof detail === "object") {
+    return [detail.message, ...(detail.attempts || [])].filter(Boolean).join("\n") || JSON.stringify(detail);
+  }
+  return fallback;
+}
+
 export async function fetchYFinance(ticker: string, period = "1y", interval = "1d") {
   const res = await fetch(`${API_BASE}/api/data/yfinance`, {
     method: "POST",
@@ -48,7 +57,7 @@ export async function uploadCSV(file: File) {
   });
   if (!res.ok) {
     const err = await res.json();
-    throw new Error(err.detail || "文件上传失败");
+    throw new Error(errorMessage(err.detail, "文件上传失败"));
   }
   return res.json();
 }

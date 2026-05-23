@@ -7,3 +7,4 @@ akshare
 backtesting==0.3.3
 python-multipart==0.0.17
 pydantic==2.9.2
+openpyxl==3.1.5
