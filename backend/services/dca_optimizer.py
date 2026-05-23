@@ -23,15 +23,15 @@ def optimize_dca(req: DcaOptimizeRequest) -> dict:
         [(4, 1.2), (8, 1.5), (12, 2.0)],
         [(5, 1.3), (10, 1.8), (15, 2.5)],
         [(6, 1.5), (12, 2.0), (18, 3.0)],
-        [(8, 1.3), (16, 1.8), (24, 2.5)],
-        [(5, 1.0), (10, 1.5), (20, 2.0)],
     ]
     sell_steps = [
-        [],
         [(6, 20), (12, 30), (20, 50)],
         [(8, 20), (15, 30), (25, 50)],
         [(10, 25), (20, 35), (30, 40)],
     ]
+    cooldown_steps = [3, 10]
+    ma_windows = [20, 60]
+    ma_factors = [0.5, 1.0]
 
     exploration_families = [
         ("free_weekly", "自由规则探索-周定投", "weekly"),
@@ -41,9 +41,9 @@ def optimize_dca(req: DcaOptimizeRequest) -> dict:
     for schedule_name, schedule_label, schedule_trades in schedules:
         for buy in buy_steps:
             for sell in sell_steps:
-                for cooldown in [3, 5, 10, 20]:
-                    for ma_window in [20, 60, 120]:
-                        for ma_factor in [0.0, 0.5, 0.8, 1.0]:
+                for cooldown in cooldown_steps:
+                    for ma_window in ma_windows:
+                        for ma_factor in ma_factors:
                             cfg = deepcopy(req.config)
                             cfg.buy_rules = [DcaBuyRule(drawdown_pct=pct, multiplier=mult) for pct, mult in buy]
                             cfg.sell_rules = [DcaSellRule(profit_pct=pct, sell_pct=sell_pct) for pct, sell_pct in sell]
@@ -76,9 +76,9 @@ def optimize_dca(req: DcaOptimizeRequest) -> dict:
     for family_name, family_label, frequency in exploration_families:
         for buy in buy_steps:
             for sell in sell_steps:
-                for cooldown in [3, 5, 10, 20]:
-                    for ma_window in [20, 60, 120]:
-                        for ma_factor in [0.0, 0.5, 0.8, 1.0]:
+                for cooldown in cooldown_steps:
+                    for ma_window in ma_windows:
+                        for ma_factor in ma_factors:
                             cfg = deepcopy(req.config)
                             cfg.initial_cash = principal
                             cfg.initial_buy_amount = min(principal * 0.25, cfg.initial_buy_amount)
@@ -140,6 +140,12 @@ def optimize_dca(req: DcaOptimizeRequest) -> dict:
         "best": best,
         "top": top,
         "family_summary": _family_summary(candidates),
+        "search_summary": {
+            "candidate_count": len(candidates),
+            "strategy_family_count": len({item["strategy_family"] for item in candidates}),
+            "actionable_candidate_count": len([item for item in candidates if item.get("is_actionable")]),
+            "mode": "fast_coarse_search",
+        },
         "comparison": _comparison(current, best),
         "recommendation": _recommend(top, current, actual_baseline, selected),
     }
